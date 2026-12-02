@@ -86,6 +86,7 @@ def _print_header(context: SecretContext) -> None:      # pragma: no cover
 def get_user_decision(
     prompt_secret_decision: bool = True,
     can_step_back: bool = False,
+    default_decision: Optional['InputOptions'] = None,
 ) -> 'InputOptions':
     """
     :param prompt_secret_decision: if False, won't ask to label secret.
@@ -99,6 +100,12 @@ def get_user_decision(
             print('Invalid input.')     # type: ignore # Statement unreachable? Come on mypy...
 
         user_input = input(str(prompter))
+        if (
+            user_input == ''
+            and default_decision is not None
+            and default_decision.value in prompter.valid_input
+        ):
+            return default_decision
         if user_input:
             user_input = user_input[0].upper()
 

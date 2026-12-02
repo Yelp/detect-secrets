@@ -34,6 +34,7 @@ def _classify_secrets(iterator: BidirectionalIterator) -> bool:
     # NOTE: Technically, this is a conservative estimate. If an entry was changed to the same
     # value, we would return True as well.
     has_changes = False
+    last_decision = None
 
     for secret in iterator:
         try:
@@ -51,7 +52,10 @@ def _classify_secrets(iterator: BidirectionalIterator) -> bool:
                 ),
             )
 
-            decision = io.get_user_decision(can_step_back=iterator.can_step_back())
+            decision = io.get_user_decision(
+                can_step_back=iterator.can_step_back(),
+                default_decision=last_decision,
+            )
         except SecretNotFoundOnSpecifiedLineError as e:
             io.clear_screen()
             io.print_secret_not_found(
@@ -66,10 +70,14 @@ def _classify_secrets(iterator: BidirectionalIterator) -> bool:
             decision = io.get_user_decision(
                 prompt_secret_decision=False,
                 can_step_back=iterator.can_step_back(),
+                default_decision=last_decision,
             )
         except NoLineNumberError as e:
             io.print_error(str(e))
             break
+
+        if decision in (io.InputOptions.YES, io.InputOptions.NO, io.InputOptions.SKIP):
+            last_decision = decision
 
         if decision == io.InputOptions.QUIT:
             io.print_message('Quitting...')
