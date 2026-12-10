@@ -152,6 +152,9 @@ QUOTES_REQUIRED_TEST_CASES = [
     ('some_key = "real_secret"', None),  # We cannot make 'key' a Keyword, too noisy)
     ('private_key "hopenobodyfindsthisone\';', None),  # Double-quote does not match single-quote)
     (LONG_LINE, None),  # Long line test
+    ('my_password: str = "{}"'.format(COMMON_SECRET), COMMON_SECRET),  # Type annotation
+    ('def connect(api_key: Optional[str] = "{}"):'.format(COMMON_SECRET), COMMON_SECRET),
+    ('password: str = ""', None),
     ('password => ""', None),
     ('password => {}'.format(COMMON_SECRET), None),
 ]

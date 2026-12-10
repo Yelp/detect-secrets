@@ -129,6 +129,19 @@ FOLLOWED_BY_COLON_QUOTES_REQUIRED_REGEX = re.compile(
     ),
     flags=re.IGNORECASE,
 )
+FOLLOWED_BY_TYPE_ANNOTATION_EQUAL_SIGNS_QUOTES_REQUIRED_REGEX = re.compile(
+    # e.g. my_password: str = "bar"
+    # e.g. def connect(api_key: Optional[str] = "bar"):
+    r'{denylist}({closing})?{whitespace}:{whitespace}'
+    r'(?:[A-Za-z_][\w.\[\], ]*?){whitespace}={whitespace}({quote})({secret})(\3)'.format(
+        denylist=DENYLIST_REGEX,
+        closing=CLOSING,
+        quote=QUOTE,
+        whitespace=OPTIONAL_WHITESPACE,
+        secret=SECRET,
+    ),
+    flags=re.IGNORECASE,
+)
 FOLLOWED_BY_EQUAL_SIGNS_OPTIONAL_BRACKETS_OPTIONAL_AT_SIGN_QUOTES_REQUIRED_REGEX = re.compile(
     # e.g. my_password = "bar"
     # e.g. my_password = @"bar"
@@ -234,6 +247,7 @@ C_PLUS_PLUS_REGEX_TO_GROUP = {
     FOLLOWED_BY_EQUAL_SIGNS_QUOTES_REQUIRED_REGEX: 5,
 }
 QUOTES_REQUIRED_DENYLIST_REGEX_TO_GROUP = {
+    FOLLOWED_BY_TYPE_ANNOTATION_EQUAL_SIGNS_QUOTES_REQUIRED_REGEX: 4,
     FOLLOWED_BY_COLON_QUOTES_REQUIRED_REGEX: 5,
     PRECEDED_BY_EQUAL_COMPARISON_SIGNS_QUOTES_REQUIRED_REGEX: 2,
     FOLLOWED_BY_EQUAL_SIGNS_QUOTES_REQUIRED_REGEX: 5,
