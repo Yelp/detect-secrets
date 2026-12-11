@@ -25,7 +25,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         log.set_debug_level(args.verbose)
 
     # Find all secrets in files to be committed
-    secrets = SecretsCollection()
+    secrets = SecretsCollection(
+        path_format=args.baseline.path_format if args.baseline is not None else 'native',
+    )
     for filename in args.filenames:
         secrets.scan_file(filename)
 
@@ -108,7 +110,10 @@ def should_update_baseline(
     """
     :returns: True if changes occurred.
     """
-    original = SecretsCollection.load_from_baseline({'results': secrets.json()})
+    original = SecretsCollection.load_from_baseline({
+        'results': secrets.json(),
+        'path_format': secrets.path_format,
+    })
 
     secrets.trim(scanned_results=scanned_results, filelist=filelist)
 

@@ -25,7 +25,7 @@ class PatchedFile:
 
 
 class SecretsCollection:
-    def __init__(self, root: str = '') -> None:
+    def __init__(self, root: str = '', path_format: str = 'native') -> None:
         """
         :param root: if specified, will scan as if the root was the value provided,
             rather than the current working directory. We still store results as if
@@ -34,14 +34,17 @@ class SecretsCollection:
         """
         self.data: Dict[str, Set[PotentialSecret]] = defaultdict(set)
         self.root = root
+        self.path_format = path_format
 
     @classmethod
     def load_from_baseline(cls, baseline: Dict[str, Any]) -> 'SecretsCollection':
-        output = cls()
+        output = cls(path_format=baseline.get('path_format', 'native'))
         for filename in baseline['results']:
             for item in baseline['results'][filename]:
-                secret = PotentialSecret.load_secret_from_dict({'filename': filename, **item})
-                output[convert_local_os_path(filename)].add(secret)
+                secret = PotentialSecret.load_secret_from_dict(
+                    {'filename': filename, **item}, output.path_format,
+                )
+                output[convert_local_os_path(filename, output.path_format)].add(secret)
 
         return output
 
@@ -73,8 +76,9 @@ class SecretsCollection:
                     self[os.path.relpath(secret.filename, self.root)].add(secret)
 
     def scan_file(self, filename: str) -> None:
-        for secret in scan.scan_file(os.path.join(self.root, convert_local_os_path(filename))):
-            self[convert_local_os_path(filename)].add(secret)
+        filename = convert_local_os_path(filename, self.path_format)
+        for secret in scan.scan_file(os.path.join(self.root, filename)):
+            self[filename].add(secret)
 
     def scan_diff(self, diff: str) -> None:
         """
@@ -205,8 +209,14 @@ class SecretsCollection:
         """Custom JSON encoder"""
         output = defaultdict(list)
         for filename, secret in self:
-            output[filename].append(secret.json())
+            item = secret.json()
+            if self.path_format == 'posix':
+                filename = filename.replace(os.sep, '/')
+                item['filename'] = filename
+            output[filename].append(item)
 
+        if self.path_format == 'posix':
+            return dict(sorted(output.items()))
         return dict(output)
 
     def exactly_equals(self, other: Any) -> bool:
@@ -293,7 +303,7 @@ class SecretsCollection:
 
         # We want to create a copy to follow convention and adhere to the principle
         # of least surprise.
-        output = SecretsCollection()
+        output = SecretsCollection(path_format=self.path_format)
         for filename in other.files:
             if filename not in self.files:
                 continue

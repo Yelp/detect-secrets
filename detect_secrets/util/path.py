@@ -18,7 +18,9 @@ def get_relative_path_if_in_cwd(path: str) -> Optional[str]:
     return None
 
 
-def convert_local_os_path(path: str) -> str:
+def convert_local_os_path(path: str, path_format: str = 'native') -> str:
+    if path_format == 'posix':
+        return path.replace('/', os.sep)
     # Linux filesystem, replace \\ with /
     if os.sep == '/':
         path = path.replace('\\', '/')

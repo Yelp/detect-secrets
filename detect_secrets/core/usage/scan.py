@@ -58,6 +58,12 @@ def _add_initialize_baseline_options(parser: argparse.ArgumentParser) -> None:
 
     group = parser.add_argument_group(title='scan options')
     group.add_argument(
+        '--path-format',
+        choices=('native', 'posix'),
+        help='Write baseline filenames using native separators or forward slashes. '
+             'An existing baseline keeps its format unless this option is supplied.',
+    )
+    group.add_argument(
         '--all-files',
         action='store_true',
         help='Scan all files recursively (as compared to only scanning git tracked files).',
@@ -90,6 +96,9 @@ def _add_initialize_baseline_options(parser: argparse.ArgumentParser) -> None:
 def parse_args(args: argparse.Namespace) -> None:
     if args.action != 'scan':
         return
+
+    if args.path_format is None:
+        args.path_format = args.baseline.path_format if args.baseline is not None else 'native'
 
     # NOTE: This is assumed to run *after* the baseline argument processor, and before
     # the plugin argument processor.
