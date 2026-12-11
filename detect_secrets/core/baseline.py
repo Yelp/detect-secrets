@@ -24,13 +24,14 @@ def create(
     should_scan_all_files: bool = False,
     root: str = '',
     num_processors: Optional[int] = None,
+    path_format: str = 'native',
 ) -> SecretsCollection:
     """Scans all the files recursively in path to initialize a baseline."""
     kwargs = {}
     if num_processors:
         kwargs['num_processors'] = num_processors
 
-    secrets = SecretsCollection(root=root)
+    secrets = SecretsCollection(root=root, path_format=path_format)
     secrets.scan_files(
         *get_files_to_scan(*paths, should_scan_all_files=should_scan_all_files, root=root),
         **kwargs,
@@ -73,6 +74,8 @@ def format_for_output(secrets: SecretsCollection, is_slim_mode: bool = False) ->
 
         'results': secrets.json(),
     }
+    if secrets.path_format == 'posix':
+        output['path_format'] = 'posix'
 
     if not is_slim_mode:
         output['generated_at'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())

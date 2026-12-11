@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from unittest import mock
 
@@ -22,6 +23,36 @@ def configure_plugins():
     }
     with transient_settings(config):
         yield config
+
+
+@pytest.mark.parametrize('separator', ['/', '\\'])
+def test_portable_paths_round_trip_in_serialized_order(monkeypatch, separator):
+    monkeypatch.setattr(os, 'sep', separator)
+    collection = SecretsCollection()
+    collection.path_format = 'posix'
+    for filename in ['dir0', f'dir{separator}nested']:
+        entry = potential_secret_factory(filename=filename, is_secret=False)
+        collection[filename].add(entry)
+
+    results = collection.json()
+    assert list(results) == ['dir/nested', 'dir0']
+    assert results['dir/nested'][0]['filename'] == 'dir/nested'
+    loaded = SecretsCollection.load_from_baseline({'path_format': 'posix', 'results': results})
+    assert loaded.exactly_equals(collection)
+    assert loaded.json() == results
+
+
+def test_posix_baseline_preserves_literal_backslash(monkeypatch):
+    monkeypatch.setattr(os, 'sep', '/')
+    collection = SecretsCollection()
+    collection.path_format = 'posix'
+    for filename in [r'dir\file', 'dir/file']:
+        collection[filename].add(potential_secret_factory(filename=filename))
+    loaded = SecretsCollection.load_from_baseline({
+        'path_format': 'posix', 'results': collection.json(),
+    })
+    assert loaded.files == {r'dir\file', 'dir/file'}
+    assert loaded.exactly_equals(collection)
 
 
 class TestScanFile:

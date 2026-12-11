@@ -55,7 +55,7 @@ def handle_scan_action(args: argparse.Namespace) -> None:
         return
 
     if args.only_allowlisted:
-        secrets = SecretsCollection(root=args.custom_root)
+        secrets = SecretsCollection(root=args.custom_root, path_format=args.path_format)
         for filename in get_files_to_scan(
             *args.path,
             should_scan_all_files=args.all_files,
@@ -72,6 +72,7 @@ def handle_scan_action(args: argparse.Namespace) -> None:
         should_scan_all_files=args.all_files,
         root=args.custom_root,
         num_processors=args.num_cores,
+        path_format=args.path_format,
     )
     if args.baseline is not None:
         # The pre-commit hook's baseline upgrade is to trim the supplied baseline for non-existent

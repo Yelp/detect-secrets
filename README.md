@@ -233,7 +233,7 @@ to use. Use this handy checklist to help you decide:
 $ detect-secrets scan --help
 usage: detect-secrets scan [-h] [--string [STRING]] [--only-allowlisted]
                            [--all-files] [--baseline FILENAME]
-                           [--force-use-all-plugins] [--slim]
+                           [--force-use-all-plugins] [--slim] [--path-format {native,posix}]
                            [--list-all-plugins] [-p PLUGIN]
                            [--base64-limit [BASE64_LIMIT]]
                            [--hex-limit [HEX_LIMIT]]
@@ -272,6 +272,10 @@ scan options:
                         However, this may also mean it doesn't perform the
                         scan with the latest plugins. If this flag is
                         provided, it will always use the latest plugins
+  --path-format {native,posix}
+                        Choose how file paths are written. Use posix to keep forward
+                        slashes in a baseline shared between Windows and Linux.
+                        Updates preserve this choice. New baselines default to native.
   --slim                Slim baselines are created with the intention of
                         minimizing differences between commits. However, they
                         are not compatible with the `audit` functionality, and

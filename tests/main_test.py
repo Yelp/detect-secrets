@@ -22,6 +22,52 @@ from testing.mocks import mock_printer
 
 class TestScan:
     @staticmethod
+    @pytest.mark.skipif(os.sep != '/', reason='A literal backslash requires a POSIX filesystem.')
+    def test_posix_filename_with_literal_backslash(tmp_path, monkeypatch):
+        from detect_secrets.pre_commit_hook import main as run_hook
+
+        sample = Path('test_data/files/file_with_secrets.py').read_bytes()
+        monkeypatch.chdir(tmp_path)
+        subprocess.check_call(['git', 'init', '-q'])
+        name = r'logs\event.py'
+        Path(name).write_bytes(sample)
+        with mock_printer(main_module) as printer:
+            main_module.main(['scan', '--path-format', 'posix', name])
+        saved = Path('baseline.json')
+        saved.write_text(printer.message)
+        assert list(json.loads(printer.message)['results']) == [name]
+        subprocess.check_call(['git', 'add', '--', name, str(saved)])
+        assert run_hook([name, '--baseline', str(saved)]) == 0
+
+    @staticmethod
+    def test_empty_baseline_remembers_portable_format(tmp_path):
+        saved = tmp_path / 'baseline.json'
+        baseline.save_to_file(SecretsCollection(path_format='posix'), str(saved))
+        args = main_module.parse_args(['scan', '--baseline', str(saved)])
+        assert args.path_format == 'posix'
+
+    @staticmethod
+    def test_baseline_path_format_is_preserved_and_can_be_reset(tmp_path):
+        source = 'test_data/files/file_with_secrets.py'
+        with mock_printer(main_module) as printer:
+            main_module.main(['scan', '--path-format', 'posix', source])
+        initial = json.loads(printer.message)
+        assert initial['path_format'] == 'posix'
+        assert initial['results'][source][0]['filename'] == source
+
+        saved = tmp_path / 'baseline.json'
+        saved.write_text(printer.message)
+        update = ['scan', '--baseline', str(saved), source]
+        main_module.main(update)
+        assert json.loads(saved.read_text())['results'] == initial['results']
+        assert json.loads(saved.read_text())['path_format'] == 'posix'
+
+        main_module.main(update + ['--path-format', 'native'])
+        reset = json.loads(saved.read_text())
+        assert 'path_format' not in reset
+        assert reset['results'][str(Path(source))][0]['filename'] == str(Path(source))
+
+    @staticmethod
     def test_outputs_baseline_if_none_supplied():
         with mock_printer(main_module) as printer:
             main_module.main(['scan'])

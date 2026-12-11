@@ -72,11 +72,15 @@ class PotentialSecret:
         return hashlib.sha1(secret.encode('utf-8')).hexdigest()
 
     @classmethod
-    def load_secret_from_dict(cls, data: Dict[str, Union[str, int, bool]]) -> 'PotentialSecret':
+    def load_secret_from_dict(
+        cls,
+        data: Dict[str, Union[str, int, bool]],
+        path_format: str = 'native',
+    ) -> 'PotentialSecret':
         """Custom JSON decoder"""
         kwargs: Dict[str, Any] = {
             'type': str(data['type']),
-            'filename': convert_local_os_path(str(data['filename'])),
+            'filename': convert_local_os_path(str(data['filename']), path_format),
             'secret': 'will be replaced',
         }
 

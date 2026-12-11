@@ -184,6 +184,16 @@ class TestModifiesBaselineFromVersionChange:
 class TestLineNumberChanges:
     FILENAME = 'test_data/files/file_with_secrets.py'
 
+    def test_rewrite_keeps_portable_paths(self, modified_baseline):
+        modified_baseline.path_format = 'posix'
+        with mock_named_temporary_file() as f:
+            baseline.save_to_file(modified_baseline, f.name)
+            assert_commit_blocked_with_diff_exit_code([self.FILENAME, '--baseline', f.name])
+            f.seek(0)
+            updated = json.loads(f.read())
+            assert updated['path_format'] == 'posix'
+            assert updated['results'][self.FILENAME][0]['filename'] == self.FILENAME
+
     def test_modifies_baseline(self, modified_baseline):
         with mock_named_temporary_file() as f:
             baseline.save_to_file(modified_baseline, f.name)
