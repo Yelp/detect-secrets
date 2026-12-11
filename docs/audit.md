@@ -32,6 +32,10 @@ Secret Type: Secret Keyword
 Should this string be committed to the repository? (y)es, (n)o, (s)kip, (q)uit:
 ```
 
+If the scanner finds a value by transforming the source, such as by folding a YAML block across
+multiple lines, audit may highlight the reported line rather than the exact value. Review the
+surrounding source lines before labelling the finding.
+
 There are two common cases for manual labelling:
 
 1. Allows plugin developers to label data, to more systematically measure the success of their

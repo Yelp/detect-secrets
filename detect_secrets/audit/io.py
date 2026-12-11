@@ -6,6 +6,7 @@ import platform
 import sys
 from enum import Enum
 
+from ..exceptions import SecretNotFoundOnSpecifiedLineError
 from ..types import SecretContext
 from ..util.color import AnsiColor
 from ..util.color import colorize
@@ -33,9 +34,17 @@ def print_context(context: SecretContext) -> None:
     _print_header(context)
 
     context.snippet.add_line_numbers()
+    highlighted_secret = False
     if context.secret.secret_value:
-        context.snippet.highlight_line(context.secret.secret_value)
-    else:
+        try:
+            context.snippet.highlight_line(context.secret.secret_value)
+            highlighted_secret = True
+        except SecretNotFoundOnSpecifiedLineError:
+            print_message(
+                'The detected value is not written verbatim on this line. '
+                'Review the surrounding source lines.',
+            )
+    if not highlighted_secret:
         context.snippet.target_line = colorize(context.snippet.target_line, AnsiColor.BOLD)
     print_message(str(context.snippet))
 
