@@ -159,6 +159,23 @@ def test_fails_if_no_line_numbers_found(printer):
     assert 'No line numbers found in baseline' in printer.message
 
 
+def test_can_label_secret_detected_in_yaml_block_scalar(tmp_path, printer):
+    filename = tmp_path / 'config.yml'
+    filename.write_text('# comment\n' * 10 + 'password: >-\n  example\n  password\n')
+    with transient_settings({'plugins_used': [{'name': 'KeywordDetector'}]}):
+        secrets = SecretsCollection()
+        secrets.scan_file(str(filename))
+        _, secret = next(iter(secrets))
+        assert secret.secret_value == 'example password'
+
+        audited_secrets = run_logic(secrets, 'n')
+
+    assert 'Secret not found' not in printer.message
+    assert '11:password: >-' in printer.message
+    assert 'Review the surrounding source lines.' in printer.message
+    assert_labels(audited_secrets, [True])
+
+
 def run_logic(
     secrets: SecretsCollection,
     input: Optional[str] = None,
