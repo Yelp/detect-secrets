@@ -40,7 +40,7 @@ def generate_report(
             continue
         # Removal of the stored line number is required to force the complete file scanning to obtain all the secret occurrences. # noqa: E501
         secret.line_number = 0
-        detections = get_raw_secrets_from_file(secret)
+        detections = get_raw_secrets_from_file(secret, line_getter_factory)
         line_getter = line_getter_factory(filename)
         for detection in detections:
             if (secret.secret_hash, filename) in secrets:

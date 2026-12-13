@@ -5,10 +5,12 @@ from contextlib import contextmanager
 
 import pytest
 
+from detect_secrets.audit.common import LineGetter
 from detect_secrets.audit.report import generate_report
 from detect_secrets.audit.report import SecretClassToPrint
 from detect_secrets.constants import VerifiedResult
 from detect_secrets.core import baseline
+from detect_secrets.core.potential_secret import PotentialSecret
 from detect_secrets.core.secrets_collection import SecretsCollection
 from detect_secrets.plugins.aws import AWSKeyDetector
 from detect_secrets.plugins.basic_auth import BasicAuthDetector
@@ -263,3 +265,21 @@ def baseline_file():
         baseline.save_to_file(secrets, baseline_file.name)
         baseline_file.seek(0)
         yield baseline_file.name
+
+
+def test_generate_report_uses_custom_line_getter(tmp_path, monkeypatch):
+    virtual_path = str(tmp_path / 'virtual.py')
+    source = tmp_path / 'source.py'
+    line = f'url = {url_format.format(first_secret)}'
+    source.write_text(line, encoding='utf-8')
+    secret = PotentialSecret(BasicAuthDetector.secret_type, virtual_path, first_secret, 1)
+    monkeypatch.setattr(
+        'detect_secrets.audit.report.get_baseline_from_file',
+        lambda _: [(virtual_path, secret)],
+    )
+
+    with transient_settings({'plugins_used': [{'name': 'BasicAuthDetector'}]}):
+        report = generate_report('unused', line_getter_factory=lambda _: LineGetter(str(source)))
+
+    assert report['results'][0]['filename'] == virtual_path
+    assert report['results'][0]['secrets'] == first_secret
