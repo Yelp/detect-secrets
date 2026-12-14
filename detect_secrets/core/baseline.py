@@ -64,7 +64,11 @@ def load_from_file(filename: str) -> Dict[str, Any]:
         raise UnableToReadBaselineError from e
 
 
-def format_for_output(secrets: SecretsCollection, is_slim_mode: bool = False) -> Dict[str, Any]:
+def format_for_output(
+    secrets: SecretsCollection,
+    is_slim_mode: bool = False,
+    include_generated_at: bool = True,
+) -> Dict[str, Any]:
     output = {
         'version': VERSION,
 
@@ -74,7 +78,7 @@ def format_for_output(secrets: SecretsCollection, is_slim_mode: bool = False) ->
         'results': secrets.json(),
     }
 
-    if not is_slim_mode:
+    if not is_slim_mode and include_generated_at:
         output['generated_at'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     else:
         # NOTE: This has a nice little side effect of keeping it ordered by line number,
@@ -92,6 +96,7 @@ def format_for_output(secrets: SecretsCollection, is_slim_mode: bool = False) ->
 def save_to_file(
     secrets: Union[SecretsCollection, Dict[str, Any]],
     filename: str,
+    include_generated_at: bool = True,
 ) -> None:    # pragma: no cover
     """
     :param secrets: if this is a SecretsCollection, it will output the baseline in its latest
@@ -106,7 +111,7 @@ def save_to_file(
     # this function to "do more than one thing".
     output = secrets
     if isinstance(secrets, SecretsCollection):
-        output = format_for_output(secrets)
+        output = format_for_output(secrets, include_generated_at=include_generated_at)
 
     with open(filename, 'w') as f:
         f.write(json.dumps(output, indent=2) + '\n')

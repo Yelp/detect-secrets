@@ -77,6 +77,15 @@ def _add_initialize_baseline_options(parser: argparse.ArgumentParser) -> None:
         ),
     )
     group.add_argument(
+        '--no-generated-at',
+        action='store_true',
+        help=(
+            'Omit the generated_at timestamp from the baseline output. This keeps '
+            'rescans from changing a committed baseline when the findings have not '
+            'changed, while keeping line numbers and audit compatibility.'
+        ),
+    )
+    group.add_argument(
         '--slim',
         action='store_true',
         help=(

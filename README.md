@@ -233,7 +233,8 @@ to use. Use this handy checklist to help you decide:
 $ detect-secrets scan --help
 usage: detect-secrets scan [-h] [--string [STRING]] [--only-allowlisted]
                            [--all-files] [--baseline FILENAME]
-                           [--force-use-all-plugins] [--slim]
+                           [--force-use-all-plugins] [--no-generated-at]
+                           [--slim]
                            [--list-all-plugins] [-p PLUGIN]
                            [--base64-limit [BASE64_LIMIT]]
                            [--hex-limit [HEX_LIMIT]]
@@ -272,6 +273,10 @@ scan options:
                         However, this may also mean it doesn't perform the
                         scan with the latest plugins. If this flag is
                         provided, it will always use the latest plugins
+  --no-generated-at     Omit the generated_at timestamp from the baseline
+                        output. This keeps rescans from changing a committed
+                        baseline when the findings have not changed, while
+                        keeping line numbers and audit compatibility.
   --slim                Slim baselines are created with the intention of
                         minimizing differences between commits. However, they
                         are not compatible with the `audit` functionality, and
