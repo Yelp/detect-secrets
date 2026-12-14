@@ -15,7 +15,7 @@ from .iterator import BidirectionalIterator
 from .iterator import get_secret_iterator
 
 
-def audit_baseline(filename: str) -> None:
+def audit_baseline(filename: str, include_generated_at: bool = True) -> None:
     """
     :raises: InvalidBaselineError
     """
@@ -24,7 +24,11 @@ def audit_baseline(filename: str) -> None:
     secrets.trim()
     if _classify_secrets(get_secret_iterator(secrets)):
         io.print_message('Saving progress...')
-        baseline.save_to_file(secrets, filename)
+        baseline.save_to_file(
+            secrets,
+            filename,
+            include_generated_at=include_generated_at,
+        )
 
 
 def _classify_secrets(iterator: BidirectionalIterator) -> bool:

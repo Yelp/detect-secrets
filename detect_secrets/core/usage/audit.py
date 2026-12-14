@@ -48,6 +48,15 @@ def _add_mode_parser(parser: argparse.ArgumentParser) -> None:
     )
 
     parser.add_argument(
+        '--no-generated-at',
+        action='store_true',
+        help=(
+            'Omit the generated_at timestamp when saving the baseline after '
+            'an interactive audit session.'
+        ),
+    )
+
+    parser.add_argument(
         '--report',
         action='store_true',
         help=(

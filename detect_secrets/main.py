@@ -64,7 +64,13 @@ def handle_scan_action(args: argparse.Namespace) -> None:
             for secret in scan_for_allowlisted_secrets_in_file(filename):
                 secrets[secret.filename].add(secret)
 
-        print(json.dumps(baseline.format_for_output(secrets), indent=2))
+        print(json.dumps(
+            baseline.format_for_output(
+                secrets,
+                include_generated_at=not args.no_generated_at,
+            ),
+            indent=2,
+        ))
         return
 
     secrets = baseline.create(
@@ -84,9 +90,20 @@ def handle_scan_action(args: argparse.Namespace) -> None:
         # default.
         secrets.merge(args.baseline)
 
-        baseline.save_to_file(secrets, args.baseline_filename)
+        baseline.save_to_file(
+            secrets,
+            args.baseline_filename,
+            include_generated_at=not args.no_generated_at,
+        )
     else:
-        print(json.dumps(baseline.format_for_output(secrets, is_slim_mode=args.slim), indent=2))
+        print(json.dumps(
+            baseline.format_for_output(
+                secrets,
+                is_slim_mode=args.slim,
+                include_generated_at=not args.no_generated_at,
+            ),
+            indent=2,
+        ))
 
 
 def scan_adhoc_string(line: str) -> str:
@@ -149,6 +166,9 @@ def handle_audit_action(args: argparse.Namespace) -> None:
                 audit.compare_baselines(args.filename[0], args.filename[1])
             else:
                 # Label secrets
-                audit.audit_baseline(args.filename[0])
+                audit.audit_baseline(
+                    args.filename[0],
+                    include_generated_at=not args.no_generated_at,
+                )
     except InvalidBaselineError:
         pass

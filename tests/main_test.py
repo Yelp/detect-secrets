@@ -116,6 +116,43 @@ class TestSlimScan:
             assert list(secrets[file_b])[0].line_number
 
 
+class TestNoGeneratedAtScan:
+    @staticmethod
+    def test_omits_timestamp_from_scan_output():
+        with mock_printer(main_module) as printer:
+            main_module.main(['scan', '--no-generated-at', 'test_data/config.env'])
+
+        output = json.loads(printer.message)
+        assert 'generated_at' not in output
+        assert output['results']
+
+    @staticmethod
+    def test_omits_timestamp_when_updating_baseline():
+        with transient_settings({
+            'plugins_used': [
+                {
+                    'name': 'Base64HighEntropyString',
+                    'limit': 4.5,
+                },
+            ],
+        }):
+            old_secrets = baseline.format_for_output(SecretsCollection())
+
+        with mock_named_temporary_file() as f:
+            baseline.save_to_file(old_secrets, f.name)
+            f.seek(0)
+
+            main_module.main([
+                'scan',
+                'test_data/config.env',
+                '--baseline', f.name,
+                '--no-generated-at',
+            ])
+
+            f.seek(0)
+            assert 'generated_at' not in json.loads(f.read())
+
+
 class TestScanString:
     @staticmethod
     def test_basic():
