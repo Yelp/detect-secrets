@@ -145,6 +145,38 @@ def test_is_indirect_reference(line, result):
     assert filters.heuristic.is_indirect_reference(line) is result
 
 
+@pytest.mark.parametrize(
+    'secret, line, result',
+    (
+        # The value is the name of the environment variable holding
+        # the secret, not the secret itself.
+        ('MY_SECRET1', 'api_key_env = "MY_SECRET1"', True),
+        ('MY_SECRET_API_KEY', 'api_key_env = "MY_SECRET_API_KEY"', True),
+        ('DATABASE_PASSWORD', 'password_env_var: DATABASE_PASSWORD', True),
+        ('MY_SECRET', '"api_key_env_name": "MY_SECRET"', True),
+        ('MY_SECRET', 'apiKeyEnv = "MY_SECRET"', True),
+        ('MY_SECRET', 'apiKeyEnvVar = "MY_SECRET"', True),
+        ('MY_SECRET', 'env_var = "MY_SECRET"', True),
+
+        # A real secret assigned to an *_env variable is not filtered:
+        # it does not look like an environment variable name.
+        ('hunter2secret', 'api_key_env = "hunter2secret"', False),
+        ('MY-SECRET-KEY', 'api_key_env = "MY-SECRET-KEY"', False),
+        ('MYSECRETKEY', 'api_key_env = "MYSECRETKEY"', False),
+
+        # An environment-variable-looking value assigned to a plain
+        # secret variable is not filtered either.
+        ('MY_SECRET_API_KEY', 'api_key = "MY_SECRET_API_KEY"', False),
+        ('MY_SECRET', 'environment = "MY_SECRET"', False),
+
+        # Fail silently if the secret isn't even on the line.
+        ('MY_SECRET', 'api_key_env = "OTHER_SECRET"', False),
+    ),
+)
+def test_is_environment_variable_name(secret, line, result):
+    assert filters.heuristic.is_environment_variable_name(secret, line) is result
+
+
 def test_is_lock_file():
     # Basic tests
     assert filters.heuristic.is_lock_file('composer.lock')

@@ -200,6 +200,52 @@ def _get_indirect_reference_regex() -> Pattern:
     return re.compile(r'([^\v=!:]*)\s*(:=?|[!=]{1,3})\s*([\w.-]+[\[\(][^\v]*[\]\)])')
 
 
+def is_environment_variable_name(secret: str, line: str) -> bool:
+    """
+    Filters references to environment variables by name, e.g.
+
+        api_key_env = "MY_SECRET_API_KEY"
+        password_env_var: DATABASE_PASSWORD
+
+    The assigned value is the *name* of the environment variable that
+    holds the secret, not the secret itself. Both conditions must hold
+    to avoid hiding real secrets: the variable/key being assigned must
+    say it holds an environment variable name (``*_env``, ``*_env_var``,
+    ``*_env_name``, ``*Env``, ``*EnvVar`` or ``*EnvName``), and the
+    value must look like an environment variable name (uppercase
+    letters, digits and underscores, with at least one underscore).
+    """
+    if not _get_environment_variable_name_regex().fullmatch(secret):
+        return False
+
+    try:
+        index = line.index(secret)
+    except ValueError:
+        return False
+
+    return bool(
+        _get_environment_variable_reference_regex().search(line, pos=0, endpos=index),
+    )
+
+
+@lru_cache(maxsize=1)
+def _get_environment_variable_name_regex() -> Pattern:
+    return re.compile(r'[A-Z][A-Z0-9]*(_[A-Z0-9]+)+')
+
+
+@lru_cache(maxsize=1)
+def _get_environment_variable_reference_regex() -> Pattern:
+    # The identifier (optionally quoted, as in JSON) must end in an
+    # environment-variable marker and be followed by an assignment,
+    # e.g. `api_key_env =`, `"api_key_env":` or `apiKeyEnvVar =`.
+    return re.compile(
+        r'(?:'
+        r'(?i:[A-Za-z0-9_]*_env(?:_var|_name)?|env(?:_var|_name|var))'
+        r'|[A-Za-z0-9_]*Env(?:Var|Name)?'
+        r')["\']?\s*[:=]\s*["\']?$',
+    )
+
+
 def is_lock_file(filename: str) -> bool:
     return os.path.basename(filename) in {
         'Brewfile.lock.json',
