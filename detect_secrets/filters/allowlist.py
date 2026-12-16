@@ -15,6 +15,11 @@ def is_line_allowlisted(filename: str, line: str, context: CodeSnippet) -> bool:
         [line, context.previous_line],
         _get_allowlist_regexes_for_file(filename),
     ):
+        # Every allowlist pragma contains this literal prefix, so there is no need to run
+        # the regexes on payloads that cannot possibly match.
+        if 'pragma:' not in payload:
+            continue
+
         for regex in regexes:
             if regex.search(payload):
                 return True
@@ -73,12 +78,17 @@ def get_allowlist_regexes(comment_tuple: Tuple[str, str], nextline: bool) -> Pat
     start = comment_tuple[0]
     end = comment_tuple[1]
     return re.compile(
-        r'{}[ \t]*{} *pragma: ?{}{}[ -]secret.*?{}[ \t]*$'.format(
+        r'{}{} *pragma: ?{}{}[ -]secret.*?{}[ \t]*$'.format(
             # Note: No text can precede a nextline pragma, this prevents obscuring what is allowed
             # For instance, we want to prevent the following case from working:
             #     foo = 'bar' # pragma: allowlist nextline secret
             #     pass = 'hunter2'
-            r'^' if nextline else '',
+            #
+            # NOTE: The inline pragma pattern does not start with `[ \t]*`, because this regex
+            # is used with `search()`, which can already start matching at the comment marker.
+            # An unanchored leading whitespace class causes quadratic backtracking whenever a
+            # long line has large runs of whitespace (e.g. Jupyter notebooks).
+            r'^[ \t]*' if nextline else '',
             start,
             # Note: Always use allowlist, whitelist will be deprecated in the future
             r'allowlist' if nextline else r'(allow|white)list',
