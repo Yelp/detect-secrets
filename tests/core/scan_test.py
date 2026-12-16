@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from detect_secrets.core import scan
+from detect_secrets.filters import allowlist
 from detect_secrets.settings import transient_settings
 from detect_secrets.util import git
 from detect_secrets.util.path import get_relative_path_if_in_cwd
@@ -95,6 +96,45 @@ class TestScanFile:
             f.seek(0)
 
             assert not list(scan.scan_file(f.name))
+
+    @staticmethod
+    def test_line_level_filters_are_only_evaluated_once_per_line(monkeypatch):
+        # Lines that yield many secrets (e.g. long minified lines scanned by the high entropy
+        # string plugins) must not re-evaluate line-level filters for every secret, since
+        # that makes scanning such lines take O(num_secrets * line_length) time.
+        calls = []
+        original_is_line_allowlisted = allowlist.is_line_allowlisted
+
+        def counting_filter(filename, line, context):
+            calls.append(filename)
+            return original_is_line_allowlisted(filename, line, context)
+
+        monkeypatch.setattr(allowlist, 'is_line_allowlisted', counting_filter)
+
+        with mock_named_temporary_file(suffix='.py') as f:
+            f.write(
+                (
+                    "keys = ["
+                    "'c3VwZXIgbG9uZyBzdHJpbmcgc2hvdWxkIGNhdXNlIGVub3VnaCBlbnRyb3B5', "
+                    "'I6FwzQZFL9l-44nviI1F04OTmorMaVQf9GS4Oe07qxL_vNkW6CRas4Lo42vqJMT0M6ri"
+                    "Jfma_f-pTAuoX2U=', "
+                    "'q8Zr2VtLkP9xWm4nBc7yHd1sFg6jQa3eTu5oRi0pXz2MN'"
+                    "]\n"
+                ).encode(),
+            )
+            f.seek(0)
+
+            with transient_settings({
+                'plugins_used': [
+                    {
+                        'name': 'Base64HighEntropyString',
+                    },
+                ],
+            }):
+                secrets = list(scan.scan_file(f.name))
+
+        assert len(secrets) == 3
+        assert len(calls) == 1
 
 
 @pytest.fixture(autouse=True)

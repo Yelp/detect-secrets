@@ -67,20 +67,37 @@ def is_likely_id_string(secret: str, line: str, plugin: Optional[BasePlugin] = N
     except ValueError:
         return False
 
-    return (not plugin or not isinstance(plugin, RegexBasedDetector)) \
-        and bool(_get_id_detector_regex().search(line, pos=0, endpos=index))
+    return (not plugin or not isinstance(plugin, RegexBasedDetector)) and (
+        bool(_get_anchored_id_detector_regex().match(line, pos=0, endpos=index))
+        or bool(_get_embedded_id_detector_regex().search(line, pos=0, endpos=index))
+    )
 
 
 @lru_cache(maxsize=1)
-def _get_id_detector_regex() -> Pattern:
+def _get_anchored_id_detector_regex() -> Pattern:
     """
     Regex Details:
     ^(id|myid|userid) -> Common id identifiers with no prefix
-    _id               -> id identifier with prefixes allowed
     s?                -> Optional plural id identifier
     [^a-z0-9]         -> Non-letter/numeric character
     """
-    return re.compile(r'(^(id|myid|userid)|_id)s?[^a-z0-9]', re.IGNORECASE)
+    return re.compile(r'^(id|myid|userid)s?[^a-z0-9]', re.IGNORECASE)
+
+
+@lru_cache(maxsize=1)
+def _get_embedded_id_detector_regex() -> Pattern:
+    """
+    Regex Details:
+    _id        -> id identifier with prefixes allowed
+    s?         -> Optional plural id identifier
+    [^a-z0-9]  -> Non-letter/numeric character
+
+    NOTE: We keep this separate from the anchored regex above so that it starts with a
+    literal prefix (`_id`). Combining both patterns with an alternation prevents Python's
+    regex engine from using its fast prefix search, which makes this heuristic quadratic
+    when scanning long lines (e.g. minified files).
+    """
+    return re.compile(r'_ids?[^a-z0-9]', re.IGNORECASE)
 
 
 def is_non_text_file(filename: str) -> bool:

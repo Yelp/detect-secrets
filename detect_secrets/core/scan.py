@@ -323,6 +323,16 @@ def _process_line_based_plugins(
         )
 
         # We apply line-specific filters, and see whether that allows us to quit early.
+        #
+        # NOTE: Filters that only depend on the line (and its context) are fully evaluated
+        # here, so we must not re-evaluate them for every secret found on this line.
+        # Otherwise, a line that yields many secrets (e.g. a long, minified line scanned by
+        # the high entropy string plugins) would take O(num_secrets * line_length) time.
+        line_level_filter_paths = {
+            filter_fn.path
+            for filter_fn in get_filters_with_parameter('line')
+            if filter_fn.injectable_variables <= {'filename', 'line', 'context'}
+        }
         if _is_filtered_out(
             required_filter_parameters=['line'],
             filename=filename,
@@ -343,6 +353,7 @@ def _process_line_based_plugins(
             )
             if not _is_filtered_out(
                 required_filter_parameters=['context'],
+                excluded_filter_paths=line_level_filter_paths,
                 filename=secret.filename,
                 secret=secret.secret_value,
                 plugin=plugin,
@@ -386,8 +397,16 @@ def _scan_line(
     )
 
 
-def _is_filtered_out(required_filter_parameters: Iterable[str], **kwargs: Any) -> bool:
+def _is_filtered_out(
+    required_filter_parameters: Iterable[str],
+    excluded_filter_paths: Iterable[str] = (),
+    **kwargs: Any,
+) -> bool:
+    excluded = set(excluded_filter_paths)
     for filter_fn in get_filters_with_parameter(*required_filter_parameters):
+        if filter_fn.path in excluded:
+            continue
+
         try:
             if call_function_with_arguments(filter_fn, **kwargs):
                 if 'secret' in kwargs:
