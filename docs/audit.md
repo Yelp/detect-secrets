@@ -114,6 +114,10 @@ Base64HighEntropyString: True  (4.089)
 Often, when developing plugins, you may want to calculate a variety of statistics on the labelled
 data. You can do so with the `--stats` flag (or adding `--json` for machine-readability).
 
+Precision is the fraction of labelled findings marked as real secrets. Unlabelled findings
+do not affect it. A plugin with only true positives among its labels scores 1.0, while a
+plugin with no labels scores 0.0.
+
 For example, when used in the normal mode, it will give you the precision and recall calculation
 for plugins used:
 
