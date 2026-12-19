@@ -47,16 +47,14 @@ def test_basic_statistics_json(printer):
 
 
 @pytest.mark.parametrize(
-    'secret',
+    'secret, expected_precision',
     (
-        # This should cause a `precision` float division error.
-        potential_secret_factory(),
-
-        # While rarer, this should cause a `recall` float division error
-        potential_secret_factory(is_secret=False),
+        (potential_secret_factory(), 0.0),
+        (potential_secret_factory(is_secret=False), 0.0),
+        (potential_secret_factory(is_secret=True), 1.0),
     ),
 )
-def test_no_divide_by_zero(secret):
+def test_precision_with_one_finding(secret, expected_precision, printer):
     secrets = SecretsCollection()
     secrets['file'].add(secret)
     with mock_named_temporary_file() as f:
@@ -64,6 +62,9 @@ def test_no_divide_by_zero(secret):
         f.seek(0)
 
         main(['audit', f.name, '--stats', '--json'])
+
+    stats = json.loads(printer.message)['BasicAuthDetector']['stats']
+    assert stats['score']['precision'] == expected_precision
 
 
 def test_basic_statistics_str(printer):

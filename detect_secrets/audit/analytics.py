@@ -107,7 +107,7 @@ class StatisticsCounter:
     def calculate_precision(self) -> float:
         precision = (
             round(float(self.correct) / (self.correct + self.incorrect), 4)
-            if (self.correct and self.incorrect)
+            if (self.correct + self.incorrect)
             else 0.0
         )
 
