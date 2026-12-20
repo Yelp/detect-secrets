@@ -113,6 +113,8 @@ Base64HighEntropyString: True  (4.089)
 
 Often, when developing plugins, you may want to calculate a variety of statistics on the labelled
 data. You can do so with the `--stats` flag (or adding `--json` for machine-readability).
+If a baseline contains a type that no installed plugin recognizes, the report lists its
+counts under `Unknown ('type name')`.
 
 For example, when used in the normal mode, it will give you the precision and recall calculation
 for plugins used:

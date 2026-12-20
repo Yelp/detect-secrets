@@ -30,6 +30,11 @@ def calculate_statistics_for_baseline(
     return aggregator
 
 
+def _plugin_name(secret_type: str) -> str:
+    plugin = get_mapping_from_secret_type_to_class().get(secret_type)
+    return plugin.__name__ if plugin is not None else f'Unknown ({secret_type!a})'
+
+
 class StatisticsAggregator:
     def __init__(self) -> None:
         framework = {
@@ -61,7 +66,7 @@ class StatisticsAggregator:
         output = ''
 
         for secret_type, framework in self.data.items():
-            output += f'Plugin: {get_mapping_from_secret_type_to_class()[secret_type].__name__}\n'
+            output += f'Plugin: {_plugin_name(secret_type)}\n'
             for value in framework.values():
                 output += f'Statistics: {value}\n\n'
 
@@ -70,7 +75,7 @@ class StatisticsAggregator:
     def json(self) -> Dict[str, Any]:
         output = {}
         for secret_type, framework in self.data.items():
-            output[get_mapping_from_secret_type_to_class()[secret_type].__name__] = {
+            output[_plugin_name(secret_type)] = {
                 key: value.json()
                 for key, value in framework.items()
             }
