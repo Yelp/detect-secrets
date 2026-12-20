@@ -66,6 +66,19 @@ def test_no_divide_by_zero(secret):
         main(['audit', f.name, '--stats', '--json'])
 
 
+def test_unknown_secret_type(printer):
+    secrets = SecretsCollection()
+    secrets['file'].add(original_potential_secret_factory(type='Retired type', is_secret=False))
+    with mock_named_temporary_file() as f:
+        baseline.save_to_file(secrets, f.name)
+        main(['audit', f.name, '--stats', '--json'])
+        data = json.loads(printer.message)
+        assert data["Unknown ('Retired type')"]['stats']['raw']['false-positives'] == 1
+
+        main(['audit', f.name, '--stats'])
+        assert "Plugin: Unknown ('Retired type')" in printer.message
+
+
 def test_basic_statistics_str(printer):
     with labelled_secrets() as filename:
         main(['audit', filename, '--stats'])
