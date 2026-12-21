@@ -3,6 +3,7 @@ from unittest import mock
 
 import pytest
 
+from detect_secrets.transformers.exceptions import ParsingError
 from detect_secrets.transformers.yaml import YAMLFileParser
 from detect_secrets.transformers.yaml import YAMLTransformer
 from testing.mocks import mock_file_object
@@ -159,6 +160,15 @@ class TestYAMLTransformer:
             '',
             'keyC: "valueC"',
         ]
+
+
+    @staticmethod
+    def test_invalid_timestamp_raises_parsing_error():
+        # PyYAML raises ValueError (not YAMLError) for out-of-range dates.
+        file = mock_file_object('date: 0000-00-00\n')
+
+        with pytest.raises(ParsingError):
+            YAMLTransformer().parse_file(file)
 
 
 class TestYAMLFileParser:
