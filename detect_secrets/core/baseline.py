@@ -64,7 +64,7 @@ def load_from_file(filename: str) -> Dict[str, Any]:
         raise UnableToReadBaselineError from e
 
 
-def format_for_output(secrets: SecretsCollection, is_slim_mode: bool = False) -> Dict[str, Any]:
+def format_for_output(secrets: SecretsCollection, is_slim_mode: bool = False, path_format: str = 'native') -> Dict[str, Any]:
     output = {
         'version': VERSION,
 
@@ -86,12 +86,23 @@ def format_for_output(secrets: SecretsCollection, is_slim_mode: bool = False) ->
             for secret_dict in secret_list:
                 secret_dict.pop('line_number')
 
+    if path_format not in ('native', 'posix'):
+        raise ValueError(f'Unknown path format: {path_format}')
+    if path_format == 'posix':
+        output['results'] = {
+            filename.replace('\\', '/'): [
+                {**secret, 'filename': secret.get('filename', filename).replace('\\', '/')}
+                for secret in secret_list
+            ]
+            for filename, secret_list in sorted(output['results'].items())
+        }
     return output
 
 
 def save_to_file(
     secrets: Union[SecretsCollection, Dict[str, Any]],
     filename: str,
+    path_format: str = 'native',
 ) -> None:    # pragma: no cover
     """
     :param secrets: if this is a SecretsCollection, it will output the baseline in its latest
@@ -106,7 +117,7 @@ def save_to_file(
     # this function to "do more than one thing".
     output = secrets
     if isinstance(secrets, SecretsCollection):
-        output = format_for_output(secrets)
+        output = format_for_output(secrets, path_format=path_format)
 
     with open(filename, 'w') as f:
         f.write(json.dumps(output, indent=2) + '\n')
