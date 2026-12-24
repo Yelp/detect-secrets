@@ -138,3 +138,30 @@ def test_upgrade_succeeds():
 
     assert new_baseline     # assert *something* exists
     assert current_baseline != new_baseline
+
+
+
+def test_format_for_output_posix_path_format():
+    secrets = baseline.load({
+        'version': '1.4.0',
+        'plugins_used': [],
+        'results': {
+            'dir\\file.txt': [{
+                'type': 'Hex High Entropy String',
+                'filename': 'dir\\file.txt',
+                'hashed_secret': 'abc',
+                'is_verified': False,
+                'line_number': 1,
+            }],
+        },
+    })
+
+    native_output = baseline.format_for_output(secrets)
+    assert list(native_output['results']) == ['dir\\file.txt']
+
+    posix_output = baseline.format_for_output(secrets, path_format='posix')
+    assert list(posix_output['results']) == ['dir/file.txt']
+    assert posix_output['results']['dir/file.txt'][0]['filename'] == 'dir/file.txt'
+
+    with pytest.raises(ValueError):
+        baseline.format_for_output(secrets, path_format='unknown')
