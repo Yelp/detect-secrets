@@ -87,6 +87,17 @@ def _add_initialize_baseline_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
+    group.add_argument(
+        '--path-format',
+        choices=('native', 'posix'),
+        default='native',
+        help=(
+            'Format for file paths written to the baseline. Use "posix" for stable '
+            'forward-slash paths across platforms.'
+        ),
+    )
+
+
 def parse_args(args: argparse.Namespace) -> None:
     if args.action != 'scan':
         return
