@@ -64,7 +64,7 @@ def handle_scan_action(args: argparse.Namespace) -> None:
             for secret in scan_for_allowlisted_secrets_in_file(filename):
                 secrets[secret.filename].add(secret)
 
-        print(json.dumps(baseline.format_for_output(secrets), indent=2))
+        print(json.dumps(baseline.format_for_output(secrets, path_format=args.path_format), indent=2))
         return
 
     secrets = baseline.create(
@@ -84,9 +84,9 @@ def handle_scan_action(args: argparse.Namespace) -> None:
         # default.
         secrets.merge(args.baseline)
 
-        baseline.save_to_file(secrets, args.baseline_filename)
+        baseline.save_to_file(secrets, args.baseline_filename, path_format=args.path_format)
     else:
-        print(json.dumps(baseline.format_for_output(secrets, is_slim_mode=args.slim), indent=2))
+        print(json.dumps(baseline.format_for_output(secrets, is_slim_mode=args.slim, path_format=args.path_format), indent=2))
 
 
 def scan_adhoc_string(line: str) -> str:
