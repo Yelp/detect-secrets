@@ -241,3 +241,11 @@ def mock_stdin(response=None):
             m.stdin.isatty.return_value = False
             m.stdin.read.return_value = response
             yield
+
+
+def test_audit_malformed_json(tmp_path, capsys):
+    path = tmp_path / 'baseline.json'
+    path.write_text('{')
+
+    assert main_module.main(['audit', str(path)]) == 1
+    assert 'Unable to read baseline.' in capsys.readouterr().err
