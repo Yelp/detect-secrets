@@ -167,7 +167,11 @@ def is_prefixed_with_dollar_sign(secret: str) -> bool:
     return bool(secret) and secret[0] == '$'
 
 
-def is_indirect_reference(line: str) -> bool:
+def is_indirect_reference(
+    secret: str,
+    line: str,
+    plugin: Optional[BasePlugin] = None,
+) -> bool:
     """
     Filters secrets that take the form of:
 
@@ -176,7 +180,21 @@ def is_indirect_reference(line: str) -> bool:
     or
 
         secret = request.headers['apikey']
+
+    This only looks at the shape of the line, so it can't tell whether a literal secret is also
+    present on it:
+
+        secret = os.environ.get('KEY', 'AKIA...')
+
+    Detectors that match a known secret format have already identified the value itself, so their
+    findings are not discarded because of the code that surrounds it.
+
+    NOTE: `secret` is unused, but it needs to be a parameter. Otherwise, this will be treated as a
+    line-specific filter, and the entire line will be skipped before any plugin gets to see it.
     """
+    if isinstance(plugin, RegexBasedDetector):
+        return False
+
     # Constrain line length as the heuristic's intention is to target lines that resemble
     # function calls. The constraint avoids catastrophic backtracking failures of the regex.
     if len(line) > 1000:

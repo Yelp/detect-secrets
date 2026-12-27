@@ -142,7 +142,51 @@ def test_is_prefixed_with_dollar_sign(secret, result):
     ),
 )
 def test_is_indirect_reference(line, result):
-    assert filters.heuristic.is_indirect_reference(line) is result
+    assert filters.heuristic.is_indirect_reference('secret', line) is result
+
+
+class TestIsIndirectReferenceWithinScan:
+    AWS_KEY = 'AKIAZZZZZZZZZZZZZZZZ'  # pragma: allowlist secret
+
+    @pytest.mark.parametrize(
+        'line',
+        (
+            'key = "{secret}"',
+            'key = os.environ.get("AWS_KEY", "{secret}")',
+            'key = os.getenv("AWS_KEY") or "{secret}"',
+            'client = connect("{secret}")',
+            'const key = process.env["AWS_KEY"] || "{secret}";',
+
+            # See https://github.com/Yelp/detect-secrets/issues/857
+            """access_key_id: "<%= ENV['KEY_ID'].presence || '{secret}' %>\"""",
+        ),
+    )
+    def test_known_formats_are_not_filtered(self, line):
+        with self.settings('AWSKeyDetector'):
+            secrets = list(scan_line(line.format(secret=self.AWS_KEY)))
+
+        assert [secret.secret_value for secret in secrets] == [self.AWS_KEY]
+
+    @pytest.mark.parametrize(
+        'line, is_found',
+        (
+            ('secret = "hunter2"', True),
+            ('secret = "hunter2" if use_default() else get_secret_key("prod")', True),
+            ('secret = get_secret_key("prod"); password = "hunter2"', False),
+        ),
+    )
+    def test_keyword_detector_is_still_filtered(self, line, is_found):
+        with self.settings('KeywordDetector'):
+            assert bool(list(scan_line(line))) is is_found
+
+    @staticmethod
+    def settings(plugin_name):
+        return transient_settings({
+            'plugins_used': [{'name': plugin_name}],
+            'filters_used': [{
+                'path': 'detect_secrets.filters.heuristic.is_indirect_reference',
+            }],
+        })
 
 
 def test_is_lock_file():
