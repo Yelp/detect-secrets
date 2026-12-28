@@ -40,6 +40,20 @@ There are two common cases for manual labelling:
 2. Allows developers to label data so that the security team can aggregate a count of true secrets
    to be migrated, and feed it to some reporting tool
 
+The answers to the prompt are stored in the baseline as `is_secret`:
+
+- `n` (no, the string should not be committed) sets `is_secret` to `true`.
+- `y` (yes, the string can be committed) sets `is_secret` to `false`.
+- An unlabelled finding has no `is_secret` field in the serialized baseline. Skipping an
+  unlabelled finding leaves it unlabelled.
+
+This is independent of `is_verified`, which records successful external verification by a
+plugin. Manual labelling does not perform external verification or change `is_verified`.
+For consumers of the baseline JSON, a boolean `is_secret` indicates that a finding has been
+labelled; `is_verified: false` does not mean that it has not been manually audited. The
+`--report` categories `VERIFIED_TRUE`, `VERIFIED_FALSE`, and `UNVERIFIED` also refer to the
+`is_secret` label, not to the `is_verified` flag.
+
 Note that this feature merely adds metadata to the secrets found: it has no functioning impact to
 preventing new secrets from being added. After all, by definition, new secrets have not been
 labelled.
