@@ -156,6 +156,21 @@ QUOTES_REQUIRED_TEST_CASES = [
     ('password => {}'.format(COMMON_SECRET), None),
 ]
 
+XML_TEST_CASES = [
+    ('<password>{}</password>'.format(COMMON_SECRET), COMMON_SECRET),
+    ('<db_password>{}</db_password>'.format(COMMON_SECRET), COMMON_SECRET),
+    ('<api_key env="prod">{}</api_key>'.format(COMMON_SECRET), COMMON_SECRET),
+    ('<db:password>{}</db:password>'.format(COMMON_SECRET), COMMON_SECRET),
+    ('<add key="db_password" value="{}" />'.format(COMMON_SECRET), COMMON_SECRET),
+    ('<add value="{}" key="db_password" />'.format(COMMON_SECRET), COMMON_SECRET),
+    ('<add name="api_key" value="{}" />'.format(COMMON_SECRET), COMMON_SECRET),
+    ('<user password="{}" />'.format(COMMON_SECRET), COMMON_SECRET),
+    ('<username>{}</username>'.format(COMMON_SECRET), None),
+    ('<password></password>', None),
+    ('<password>{}</username>'.format(COMMON_SECRET), None),
+    ('<add key="username" value="{}" />'.format(COMMON_SECRET), None),
+]
+
 
 def parse_test_cases(test_cases):
     for file_extension, test_case in test_cases:
@@ -180,6 +195,7 @@ def parse_test_cases(test_cases):
             ('js', QUOTES_REQUIRED_TEST_CASES),
             ('swift', QUOTES_REQUIRED_TEST_CASES),
             ('tf', QUOTES_REQUIRED_TEST_CASES),
+            ('xml', XML_TEST_CASES),
             (None, QUOTES_REQUIRED_TEST_CASES),
         ])
     ),
