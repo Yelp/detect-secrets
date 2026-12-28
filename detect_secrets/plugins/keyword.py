@@ -214,6 +214,43 @@ FOLLOWED_BY_ARROW_FUNCTION_SIGN_QUOTES_REQUIRED_REGEX = re.compile(
     ),
     flags=re.IGNORECASE,
 )
+# XML: the keyword is an element name or a key/name attribute, and the
+# secret is the element text or the value attribute, e.g.
+#   <password>hunter2</password>
+#   <add key="db_password" value="hunter2" />
+# Element text may span lines in real files; like every other pattern here
+# this only sees one line at a time, so it covers the single-line form.
+XML_DENYLIST = r'\w*(?:{denylist})\w*'.format(denylist='|'.join(DENYLIST))
+XML_ELEMENT_REGEX = re.compile(
+    r'<(?:[\w.-]+:)?({denylist})(?:\s[^>]*)?>'
+    r'{whitespace}({secret}){whitespace}'
+    r'</(?:[\w.-]+:)?\1{whitespace}>'.format(
+        denylist=XML_DENYLIST,
+        whitespace=OPTIONAL_WHITESPACE,
+        secret=SECRET,
+    ),
+    flags=re.IGNORECASE,
+)
+XML_ATTRIBUTE_REGEX = re.compile(
+    r'<[^>]*\b(?:key|name){whitespace}={whitespace}({quote}){denylist}\1'
+    r'[^>]*\bvalue{whitespace}={whitespace}({quote})({secret})\2'.format(
+        denylist=XML_DENYLIST,
+        quote=QUOTE,
+        whitespace=OPTIONAL_WHITESPACE,
+        secret=SECRET,
+    ),
+    flags=re.IGNORECASE,
+)
+XML_VALUE_FIRST_ATTRIBUTE_REGEX = re.compile(
+    r'<[^>]*\bvalue{whitespace}={whitespace}({quote})({secret})\1'
+    r'[^>]*\b(?:key|name){whitespace}={whitespace}({quote}){denylist}\3'.format(
+        denylist=XML_DENYLIST,
+        quote=QUOTE,
+        whitespace=OPTIONAL_WHITESPACE,
+        secret=SECRET,
+    ),
+    flags=re.IGNORECASE,
+)
 CONFIG_DENYLIST_REGEX_TO_GROUP = {
     FOLLOWED_BY_COLON_REGEX: 4,
     PRECEDED_BY_EQUAL_COMPARISON_SIGNS_QUOTES_REQUIRED_REGEX: 2,
@@ -240,6 +277,13 @@ QUOTES_REQUIRED_DENYLIST_REGEX_TO_GROUP = {
     FOLLOWED_BY_QUOTES_AND_SEMICOLON_REGEX: 3,
     FOLLOWED_BY_ARROW_FUNCTION_SIGN_QUOTES_REQUIRED_REGEX: 4,
 }
+XML_DENYLIST_REGEX_TO_GROUP = {
+    XML_ELEMENT_REGEX: 2,
+    XML_ATTRIBUTE_REGEX: 3,
+    XML_VALUE_FIRST_ATTRIBUTE_REGEX: 2,
+    # attribute form: <user password="hunter2" />
+    FOLLOWED_BY_EQUAL_SIGNS_QUOTES_REQUIRED_REGEX: 5,
+}
 REGEX_BY_FILETYPE = {
     FileType.GO: GOLANG_DENYLIST_REGEX_TO_GROUP,
     FileType.OBJECTIVE_C: COMMON_C_DENYLIST_REGEX_TO_GROUP,
@@ -257,6 +301,7 @@ REGEX_BY_FILETYPE = {
     FileType.INI: CONFIG_DENYLIST_REGEX_TO_GROUP,
     FileType.PROPERTIES: CONFIG_DENYLIST_REGEX_TO_GROUP,
     FileType.TOML: CONFIG_DENYLIST_REGEX_TO_GROUP,
+    FileType.XML: XML_DENYLIST_REGEX_TO_GROUP,
 }
 
 
