@@ -64,18 +64,25 @@ def load_from_file(filename: str) -> Dict[str, Any]:
         raise UnableToReadBaselineError from e
 
 
-def format_for_output(secrets: SecretsCollection, is_slim_mode: bool = False) -> Dict[str, Any]:
+def format_for_output(
+    secrets: SecretsCollection,
+    is_slim_mode: bool = False,
+    path_format: str = 'native',
+) -> Dict[str, Any]:
     output = {
         'version': VERSION,
 
         # This will populate settings of filters and plugins,
         **get_settings().json(),
 
-        'results': secrets.json(),
+        'results': secrets.json(path_format=path_format),
     }
 
     if not is_slim_mode:
-        output['generated_at'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+        output['generated_at'] = time.strftime(
+            '%Y-%m-%dT%H:%M:%SZ',
+            time.gmtime(),
+        )
     else:
         # NOTE: This has a nice little side effect of keeping it ordered by line number,
         # even though we don't output it.
@@ -92,6 +99,7 @@ def format_for_output(secrets: SecretsCollection, is_slim_mode: bool = False) ->
 def save_to_file(
     secrets: Union[SecretsCollection, Dict[str, Any]],
     filename: str,
+    path_format: str = 'native',
 ) -> None:    # pragma: no cover
     """
     :param secrets: if this is a SecretsCollection, it will output the baseline in its latest
@@ -100,13 +108,15 @@ def save_to_file(
 
         If you're trying to decide the difference, ask yourself whether there are any changes
         that does not directly impact the results of the scan.
+
+    :param path_format: path format to use when serializing a SecretsCollection.
     """
     # TODO: I wonder whether this should add the `detect_secrets.filters.common.is_baseline_file`
     # filter, since we know the filename already. However, one could argue that it would cause
     # this function to "do more than one thing".
     output = secrets
     if isinstance(secrets, SecretsCollection):
-        output = format_for_output(secrets)
+        output = format_for_output(secrets, path_format=path_format)
 
     with open(filename, 'w') as f:
         f.write(json.dumps(output, indent=2) + '\n')

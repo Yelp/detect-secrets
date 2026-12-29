@@ -1,3 +1,4 @@
+
 import hashlib
 from typing import Any
 from typing import Dict
@@ -95,11 +96,21 @@ class PotentialSecret:
 
         return output
 
-    def json(self) -> Dict[str, Union[str, int, bool]]:
+    def json(
+        self,
+        path_format: str = 'native',
+    ) -> Dict[str, Union[str, int, bool]]:
         """Custom JSON encoder"""
+        filename = self.filename
+
+        if path_format == 'posix':
+            filename = filename.replace('\\', '/')
+        elif path_format != 'native':
+            raise ValueError(f'Unsupported path format: {path_format}')
+
         attributes: Dict[str, Union[str, int, bool]] = {
             'type': self.type,
-            'filename': self.filename,
+            'filename': filename,
             'hashed_secret': self.secret_hash,
             'is_verified': self.is_verified,
         }

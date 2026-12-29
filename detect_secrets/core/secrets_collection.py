@@ -201,13 +201,20 @@ class SecretsCollection:
 
         self.data = result
 
-    def json(self) -> Dict[str, Any]:
+    def json(self, path_format: str = 'native') -> Dict[str, Any]:
         """Custom JSON encoder"""
-        output = defaultdict(list)
-        for filename, secret in self:
-            output[filename].append(secret.json())
+        if path_format not in ('native', 'posix'):
+            raise ValueError(f'Unsupported path format: {path_format}')
 
-        return dict(output)
+        output = defaultdict(list)
+
+        for filename, secret in self:
+            if path_format == 'posix':
+                filename = filename.replace('\\', '/')
+
+            output[filename].append(secret.json(path_format=path_format))
+
+        return dict(sorted(output.items()))
 
     def exactly_equals(self, other: Any) -> bool:
         return self.__eq__(other, strict=True)      # type: ignore

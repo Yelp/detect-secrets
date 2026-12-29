@@ -68,3 +68,9 @@ def test_stringify():
         'Secret Type: secret_type\n'
         'Location:    filename:1\n'
     )
+
+def test_json_posix_path():
+    secret = potential_secret_factory()
+    secret.filename = r'src\config.py'
+
+    assert secret.json(path_format='posix')['filename'] == 'src/config.py'

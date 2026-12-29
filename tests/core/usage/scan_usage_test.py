@@ -40,3 +40,20 @@ def test_default_plugins_initialized(parser):
     assert len(get_settings().plugins) == len(get_mapping_from_secret_type_to_class())
     assert plugins.initialize.from_plugin_classname('HexHighEntropyString').entropy_limit == 2
     assert plugins.initialize.from_plugin_classname('Base64HighEntropyString').entropy_limit == 4.5
+
+
+def test_path_format_posix(parser):
+    args = parser.parse_args(['scan', '--path-format', 'posix'])
+
+    assert args.path_format == 'posix'
+
+
+def test_path_format_defaults_to_native(parser):
+    args = parser.parse_args(['scan'])
+
+    assert args.path_format == 'native'
+
+
+def test_path_format_rejects_invalid_value(parser):
+    with pytest.raises(SystemExit):
+        parser.parse_args(['scan', '--path-format', 'invalid'])
