@@ -52,16 +52,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
 
     if is_modified:
-        if args.baseline_version != VERSION:
-            with open(args.baseline_filename) as f:
-                old_baseline = json.loads(f.read())
+        with open(args.baseline_filename) as f:
+            old_baseline = json.loads(f.read())
 
+        # Preserve the path format used by the existing baseline.
+        filenames = old_baseline.get('results', {})
+        path_format = (
+            'posix'
+            if filenames and all('\\' not in filename for filename in filenames)
+            else 'native'
+        )
+        if args.baseline_version != VERSION:
             # Override the results, because this has been updated in `should_update_baseline`.
-            old_baseline['results'] = args.baseline.json()
+            old_baseline['results'] = args.baseline.json(path_format=path_format)
 
             args.baseline = baseline.upgrade(old_baseline)
 
-        baseline.save_to_file(args.baseline, filename=args.baseline_filename)
+        baseline.save_to_file(
+            args.baseline,
+            filename=args.baseline_filename,
+            path_format=path_format,
+        )
         print(
             'The baseline file was updated.\n'
             'Probably to keep line numbers of secrets up-to-date.\n'

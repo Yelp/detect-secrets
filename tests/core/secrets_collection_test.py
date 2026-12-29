@@ -388,3 +388,15 @@ class TestSubtraction:
 
         assert (secrets_a - secrets_b).files == {str(Path('test_data/each_secret.py'))}
         assert (secrets_b - secrets_a).files == {str(Path('test_data/config.env'))}
+
+
+def test_json_posix_paths():
+    secrets = SecretsCollection()
+    secret = potential_secret_factory()
+    secret.filename = r'src\config.py'
+    secrets.data[secret.filename] = {secret}
+
+    result = secrets.json(path_format='posix')
+
+    assert 'src/config.py' in result
+    assert result['src/config.py'][0]['filename'] == 'src/config.py'

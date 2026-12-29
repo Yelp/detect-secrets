@@ -184,6 +184,30 @@ class TestModifiesBaselineFromVersionChange:
 class TestLineNumberChanges:
     FILENAME = 'test_data/files/file_with_secrets.py'
 
+    def test_preserves_posix_paths(self, modified_baseline):
+        with mock_named_temporary_file() as f:
+            baseline.save_to_file(
+                baseline.format_for_output(
+                    modified_baseline,
+                    path_format='posix',
+                ),
+                f.name,
+            )
+
+            assert_commit_blocked_with_diff_exit_code([
+                self.FILENAME,
+                '--baseline',
+                f.name,
+            ])
+
+            f.seek(0)
+            data = json.loads(f.read())
+
+            for filename, secrets in data['results'].items():
+                assert '\\' not in filename
+                for secret in secrets:
+                    assert '\\' not in secret['filename']
+
     def test_modifies_baseline(self, modified_baseline):
         with mock_named_temporary_file() as f:
             baseline.save_to_file(modified_baseline, f.name)

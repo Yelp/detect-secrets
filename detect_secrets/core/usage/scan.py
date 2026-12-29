@@ -1,3 +1,4 @@
+
 import argparse
 from typing import cast
 
@@ -57,15 +58,18 @@ def _add_initialize_baseline_options(parser: argparse.ArgumentParser) -> None:
     )
 
     group = parser.add_argument_group(title='scan options')
+
     group.add_argument(
         '--all-files',
         action='store_true',
         help='Scan all files recursively (as compared to only scanning git tracked files).',
     )
+
     baseline.add_baseline_option(
         cast(argparse.ArgumentParser, group),
         help='If provided, will update existing baseline by importing settings from it.',
     )
+
     group.add_argument(
         '--force-use-all-plugins',
         action='store_true',
@@ -76,6 +80,7 @@ def _add_initialize_baseline_options(parser: argparse.ArgumentParser) -> None:
             'latest plugins'
         ),
     )
+
     group.add_argument(
         '--slim',
         action='store_true',
@@ -83,6 +88,16 @@ def _add_initialize_baseline_options(parser: argparse.ArgumentParser) -> None:
             'Slim baselines are created with the intention of minimizing differences between '
             'commits. However, they are not compatible with the `audit` functionality, and '
             'slim baselines will need to be remade to be audited.'
+        ),
+    )
+
+    group.add_argument(
+        '--path-format',
+        choices=['native', 'posix'],
+        default='native',
+        help=(
+            'Path format to use in baseline JSON. '
+            'Use posix for forward-slash paths on all platforms.'
         ),
     )
 

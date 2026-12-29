@@ -138,3 +138,21 @@ def test_upgrade_succeeds():
 
     assert new_baseline     # assert *something* exists
     assert current_baseline != new_baseline
+
+
+def test_format_for_output_posix_paths():
+    from detect_secrets.core.secrets_collection import SecretsCollection
+    from testing.factories import potential_secret_factory
+
+    secrets = SecretsCollection()
+    secret = potential_secret_factory()
+    secret.filename = r'src\config.py'
+    secrets.data[secret.filename] = {secret}
+
+    output = baseline.format_for_output(
+        secrets,
+        path_format='posix',
+    )
+
+    assert 'src/config.py' in output['results']
+    assert output['results']['src/config.py'][0]['filename'] == 'src/config.py'
