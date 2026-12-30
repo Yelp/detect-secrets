@@ -87,6 +87,19 @@ $ git diff --staged --name-only -z | xargs -0 detect-secrets-hook --baseline .se
 $ git ls-files -z | xargs -0 detect-secrets-hook --baseline .secrets.baseline
 ```
 
+Alternatively, `detect-secrets-hook` can read the file list itself with
+`--files-from`, which preserves its exit code (1 for new secrets, 3 for an
+updated baseline) instead of returning the `xargs` exit code:
+
+```bash
+$ git ls-files -z > files.txt
+$ detect-secrets-hook --baseline .secrets.baseline --files-from files.txt --null
+```
+
+Use `--files-from -` to read the list from standard input, and omit `--null`
+for a newline-separated list.
+
+
 ### Viewing All Enabled Plugins:
 
 ```bash
