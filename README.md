@@ -99,7 +99,6 @@ $ detect-secrets-hook --baseline .secrets.baseline --files-from files.txt --null
 Use `--files-from -` to read the list from standard input, and omit `--null`
 for a newline-separated list.
 
-
 ### Viewing All Enabled Plugins:
 
 ```bash
