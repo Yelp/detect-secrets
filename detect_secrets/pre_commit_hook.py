@@ -77,10 +77,46 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     :raises: ValueError
     """
     output = ParserBuilder().add_pre_commit_arguments().parse_args(argv)
+    if output.files_from:
+        output.filenames = [
+            *output.filenames,
+            *read_filenames_from(output.files_from, null_terminated=output.null),
+        ]
     if output.baseline:
         raise_exception_if_baseline_file_is_unstaged(output.baseline_filename)
 
     return output
+
+
+def read_filenames_from(path: str, null_terminated: bool = False) -> List[str]:
+    """
+    Read a list of filenames from a file (or standard input for "-").
+
+    Filenames are newline-terminated by default, or null-terminated when
+    `null_terminated` is set. Empty entries (e.g. from a trailing
+    terminator) are skipped; other whitespace is preserved, since it may
+    be part of a filename.
+
+    :raises: ValueError if the file cannot be read.
+    """
+    try:
+        if path == '-':
+            content = sys.stdin.buffer.read()
+        else:
+            with open(path, 'rb') as f:
+                content = f.read()
+    except OSError as e:
+        print(f'Unable to read file list from {path}: {e}', file=sys.stderr)
+        raise ValueError from e
+
+    separator = b'\0' if null_terminated else b'\n'
+    filenames = []
+    for entry in content.split(separator):
+        if not null_terminated and entry.endswith(b'\r'):
+            entry = entry[:-1]
+        if entry:
+            filenames.append(os.fsdecode(entry))
+    return filenames
 
 
 def raise_exception_if_baseline_file_is_unstaged(filename: str) -> None:
