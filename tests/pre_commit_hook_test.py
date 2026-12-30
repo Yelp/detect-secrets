@@ -33,6 +33,49 @@ def test_file_with_no_secrets():
     assert_commit_succeeds(['test_data/files/file_with_no_secrets.py'])
 
 
+class TestFilesFrom:
+    def test_reads_newline_terminated_filenames(self, tmp_path):
+        file_list = tmp_path / 'files.txt'
+        file_list.write_text(
+            'test_data/files/file_with_no_secrets.py\n'
+            'test_data/files/file_with_secrets.py\n',
+        )
+        assert_commit_blocked(['--files-from', str(file_list)])
+
+    def test_reads_null_terminated_filenames(self, tmp_path):
+        file_list = tmp_path / 'files.txt'
+        file_list.write_bytes(
+            b'test_data/files/file_with_no_secrets.py\0'
+            b'test_data/files/file_with_secrets.py\0',
+        )
+        assert_commit_blocked(['--files-from', str(file_list), '--null'])
+
+    def test_combines_with_positional_filenames(self, tmp_path):
+        file_list = tmp_path / 'files.txt'
+        file_list.write_text('test_data/files/file_with_no_secrets.py\n')
+        assert_commit_blocked([
+            'test_data/files/file_with_secrets.py',
+            '--files-from', str(file_list),
+        ])
+
+    def test_reads_filenames_from_stdin(self, monkeypatch):
+        monkeypatch.setattr(
+            'sys.stdin',
+            io.TextIOWrapper(io.BytesIO(
+                b'test_data/files/file_with_secrets.py\n',
+            )),
+        )
+        assert_commit_blocked(['--files-from', '-'])
+
+    def test_missing_file_list_blocks_commit(self, tmp_path):
+        assert_commit_blocked(['--files-from', str(tmp_path / 'does-not-exist')])
+
+    def test_empty_file_list_succeeds(self, tmp_path):
+        file_list = tmp_path / 'files.txt'
+        file_list.write_text('\n')
+        assert_commit_succeeds(['--files-from', str(file_list)])
+
+
 def test_quit_early_if_bad_baseline():
     with pytest.raises(SystemExit):
         main(['test_data/files/file_with_secrets.py', '--baseline', 'does-not-exist'])
