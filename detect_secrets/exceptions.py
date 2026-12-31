@@ -14,11 +14,20 @@ class InvalidFile(ValueError):
 
 
 class SecretNotFoundOnSpecifiedLineError(Exception):
-    def __init__(self, line: int) -> None:
-        super().__init__(
-            'ERROR: Secret not found on line {}!\n'.format(line)
-            + 'Try recreating your baseline to fix this issue.',
-        )
+    def __init__(self, line: int, filename: str = None) -> None:
+        if filename:
+            message = (
+                'ERROR: File {} referenced in the baseline no longer exists!\n'.format(
+                    filename,
+                )
+                + 'Try recreating your baseline to fix this issue.'
+            )
+        else:
+            message = (
+                'ERROR: Secret not found on line {}!\n'.format(line)
+                + 'Try recreating your baseline to fix this issue.'
+            )
+        super().__init__(message)
 
 
 class NoLineNumberError(Exception):
