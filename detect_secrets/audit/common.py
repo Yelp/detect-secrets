@@ -78,7 +78,18 @@ def get_raw_secrets_from_file(
     """
     plugin = cast(BasePlugin, plugins.initialize.from_secret_type(secret.type))
     line_getter = line_getter_factory(secret.filename)
-    is_first_time_opening_file = not line_getter.has_cached_lines
+is_first_time_opening_file = not line_getter.has_cached_lines
+    try:
+        # A baseline can outlive the file it references (e.g. the file was
+        # deleted after the baseline was created). Surface that through the
+        # same error audit/compare already handle, instead of crashing with
+        # a raw FileNotFoundError traceback.
+        line_getter.lines
+    except FileNotFoundError:
+        raise SecretNotFoundOnSpecifiedLineError(
+            secret.line_number or 0,
+            filename=secret.filename,
+        )
     all_secrets = []
     while True:
         if secret.line_number:
