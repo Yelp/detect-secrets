@@ -167,7 +167,12 @@ class YAMLFileParser:
         self.loader.parse_flow_mapping_key = self._parse_flow_mapping_key_shim  # type: ignore
 
     def json(self) -> Dict[str, Any]:
-        return cast(Dict[str, Any], self.loader.get_single_data())
+        try:
+            return cast(Dict[str, Any], self.loader.get_single_data())
+        except ValueError as exc:
+            # PyYAML can raise ValueError for invalid scalar values, e.g. dates.
+            # Let the scanner fall back to the original file instead of aborting.
+            raise ParsingError from exc
 
     def __iter__(self) -> Iterator[YAMLValue]:
         """

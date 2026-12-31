@@ -87,6 +87,20 @@ class TestScanFile:
             assert not list(scan.scan_file(f.name))
 
     @staticmethod
+    @pytest.mark.parametrize('date', ('0000-01-01', '2024-02-30'))
+    def test_handles_invalid_yaml_timestamp(tmp_path, date):
+        path = tmp_path / 'config.yaml'
+        path.write_text(
+            f'date: {date}\nurl: https://test-user:test-password@example.com\n',
+            encoding='utf-8',
+        )
+
+        secrets = list(scan.scan_file(str(path)))
+        assert len(secrets) == 1
+        assert secrets[0].line_number == 2
+        assert secrets[0].secret_value == 'test-password'
+
+    @staticmethod
     def test_handles_binary_files_gracefully():
         # NOTE: This suffix needs to be something that isn't in the known file types, as determined
         # by `detect_secrets.util.filetype.determine_file_type`.
