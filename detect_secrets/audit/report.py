@@ -6,6 +6,8 @@ from typing import List
 from typing import Tuple
 
 from ..constants import VerifiedResult
+from ..exceptions import SecretNotFoundOnSpecifiedLineError
+from . import io
 from .common import get_baseline_from_file
 from .common import get_raw_secrets_from_file
 from .common import LineGetter
@@ -40,7 +42,16 @@ def generate_report(
             continue
         # Removal of the stored line number is required to force the complete file scanning to obtain all the secret occurrences. # noqa: E501
         secret.line_number = 0
-        detections = get_raw_secrets_from_file(secret)
+        try:
+            detections = get_raw_secrets_from_file(
+                secret,
+                line_getter_factory=line_getter_factory,
+            )
+        except SecretNotFoundOnSpecifiedLineError as e:
+            # e.g. the file referenced by the baseline was deleted; skip it
+            # with a warning instead of aborting the whole report.
+            io.print_error(str(e))
+            continue
         line_getter = line_getter_factory(filename)
         for detection in detections:
             if (secret.secret_hash, filename) in secrets:
