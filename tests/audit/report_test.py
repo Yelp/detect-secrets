@@ -263,3 +263,35 @@ def baseline_file():
         baseline.save_to_file(secrets, baseline_file.name)
         baseline_file.seek(0)
         yield baseline_file.name
+
+
+def test_generate_report_skips_deleted_file(tmp_path, printer):
+    # Regression test for #604: a baseline can reference a file that has
+    # since been deleted; generating a report must not crash with
+    # FileNotFoundError, and other findings must still be reported.
+    present_file = tmp_path / 'present.py'
+    present_file.write_text(
+        'url = {}\n'.format(url_format.format(first_secret)),
+    )
+    deleted_file = tmp_path / 'deleted.py'
+    deleted_file.write_text(
+        'url = {}\n'.format(url_format.format('deletedsecret123')),
+    )
+    baseline_path = tmp_path / 'baseline.json'
+
+    with transient_settings({
+        'plugins_used': [{'name': 'BasicAuthDetector'}],
+        'filters_used': [],
+    }):
+        secrets = SecretsCollection()
+        secrets.scan_file(str(present_file))
+        secrets.scan_file(str(deleted_file))
+        for _, secret in secrets:
+            secret.is_secret = True
+        baseline.save_to_file(secrets, str(baseline_path))
+
+        deleted_file.unlink()
+        output = generate_report(str(baseline_path))
+
+    assert [item['filename'] for item in output['results']] == [str(present_file)]
+    assert 'deleted.py' in printer.message
